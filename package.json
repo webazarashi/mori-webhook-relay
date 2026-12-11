@@ -54,5 +54,12 @@
         "description": "デプロイ後に `/setup` で Mori にログインするときや、`/status`・`/run` で使う合言葉。16 文字以上のランダムな文字列にしてください（例: `openssl rand -base64 24`）。"
       }
     }
+  },
+  "packageManager": "pnpm@12.26.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "onFail": "error"
+    }
   }
 }

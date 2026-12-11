@@ -181,15 +181,15 @@ Mori の利用規約に、MCP 経由の自動アクセスを禁止する条項�
 ```sh
 git clone https://github.com/webazarashi/mori-webhook-relay.git
 cd mori-webhook-relay
-npm install
+pnpm install
 ```
 
 #### 2. ローカル用にログインして、応答の形を確認する
 
 ```sh
-npm run login       # ブラウザで Mori にログイン → auth.local.json（権限 600）
-npm run inspect     # 応答の形を調べる（本文を伏せたレポートを表示）
-npm run dry-run -- --since 3d   # 送らずに、送るはずのペイロードを out/ に書き出す
+pnpm run login      # ブラウザで Mori にログイン → auth.local.json（権限 600）
+pnpm run inspect    # 応答の形を調べる（本文を伏せたレポートを表示）
+pnpm run dry-run --since 3d   # 送らずに、送るはずのペイロードを out/ に書き出す
 ```
 
 - `out/` と `inspect-output/raw-*.json` には本物の会話が入ります。共有・コミットしないでください（`.gitignore` 済み）
@@ -198,8 +198,8 @@ npm run dry-run -- --since 3d   # 送らずに、送るはずのペイロード�
 #### 3. Cloudflare の準備
 
 ```sh
-npx cf login
-npx cf kv namespaces create --title mori-webhook-relay
+pnpm exec cf login
+pnpm exec cf kv namespaces create --title mori-webhook-relay
 ```
 
 表示された KV の ID を `cloudflare.config.ts` の `MORI_KV_NAMESPACE_ID` に書きます（または、デプロイ時に環境変数 `MORI_KV_NAMESPACE_ID` で渡します）。
@@ -212,7 +212,7 @@ npx cf kv namespaces create --title mori-webhook-relay
 
 ```sh
 node scripts/login.mjs --out auth.worker.json
-npx cf kv keys put oauth --namespace-id <KV の ID> --file auth.worker.json
+pnpm exec cf kv keys put oauth --namespace-id <KV の ID> --file auth.worker.json
 rm auth.worker.json
 ```
 
@@ -232,7 +232,7 @@ rm auth.worker.json
 - 過去のセッションを送りたくない場合は、そのままで大丈夫です（初回の実行時刻より前に始まったセッションは送りません）。特定の日時から送りたい場合は、`cloudflare.config.ts` の `OVERRIDES` で `START_FROM` を指定します
 
 ```sh
-npx cf deploy --secrets-file secrets.json
+pnpm exec cf deploy --secrets-file secrets.json
 ```
 
 デプロイが済んだら、`secrets.json` は削除するか、安全な場所に移してください。
@@ -310,13 +310,13 @@ Grok Bot で Mori MCP を cron で呼んでいた古いルーティンを止め�
 | `MAX_PAYLOAD_BYTES` | var | 500000 | | 1 回の POST の上限。超える分は分割、1 件で超えるなら文字起こしの末尾を切る |
 | `BATCH` | var | `true` | | 1 回の実行で見つかった分を 1 つの Webhook にまとめる（Bot の起動 1 回分のトークンで済む） |
 | `START_FROM` | var | 空 | | ISO 日時。これより前に始まったセッションは無視。空なら初回実行の時刻 |
-| `SUMMARY_PATH` | var | `object.session.overview_text` | | 要約の場所。Mori の仕様が変わったら `npm run inspect` で調べて設定する |
+| `SUMMARY_PATH` | var | `object.session.overview_text` | | 要約の場所。Mori の仕様が変わったら `pnpm run inspect` で調べて設定する |
 | `SPEAKER_SELF_LABEL` / `SPEAKER_OTHER_LABEL` | var | `自分` / `相手` | | 話者の表記 |
 | `ALERT_AFTER_FAILURES` / `ALERT_INTERVAL_HOURS` | var | 6 / 24 | | 何回続けて失敗したら通知するか / 通知の最小間隔 |
 | `SENT_RETENTION_DAYS` | var | 14 | | 送信済みの記録を残す日数 |
 
 - cron は `*/15 * * * *`（15 分ごと）です。**10〜15 分を推奨**します。5 分未満にすると、KV の書き込み（無料プランは 1,000 回/日）の上限に近づくのでおすすめしません
-- 有料プラン（Workers Paid、$5/月〜）では cron の CPU 上限が 30 秒になり、サブリクエストも大幅に増えます。手動の場合は `PLAN = "paid"`（または `MORI_RELAY_PLAN=paid npx cf deploy …`）にすると、上の「有料プランのおすすめ」の値になります。Deploy ボタンの場合は、その値を `wrangler.jsonc` の `"vars"` に書きます
+- 有料プラン（Workers Paid、$5/月〜）では cron の CPU 上限が 30 秒になり、サブリクエストも大幅に増えます。手動の場合は `PLAN = "paid"`（または `MORI_RELAY_PLAN=paid pnpm exec cf deploy …`）にすると、上の「有料プランのおすすめ」の値になります。Deploy ボタンの場合は、その値を `wrangler.jsonc` の `"vars"` に書きます
 
 ## 無料枠の目安
 
@@ -332,7 +332,7 @@ Grok Bot で Mori MCP を cron で呼んでいた古いルーティンを止め�
 | サブリクエスト 50 回/実行 | 初期化などで 4〜5 回＋1 セッションにつき 2 回（上限 45 回で止める） |
 | **CPU 10ms/実行** | 下の表。**ここが一番厳しい** |
 
-CPU 時間の目安（`npm run bench` の結果の一例。合成データで、会話を 300 字/分と仮定。1 回の実行で処理する全セッションの合計に効きます）:
+CPU 時間の目安（`pnpm run bench` の結果の一例。合成データで、会話を 300 字/分と仮定。1 回の実行で処理する全セッションの合計に効きます）:
 
 | 会話の長さ | MCP の応答 | ペイロード | CPU 時間 |
 |---|---|---|---|
@@ -343,7 +343,7 @@ CPU 時間の目安（`npm run bench` の結果の一例。合成データで、
 | 5 時間 | 938KB | 283KB | 8.2ms |
 
 - 実際の Mori の応答は、作者の環境では会話 1 時間あたり約 90KB でした（合成データより小さい）。既定の `RUN_TRANSCRIPT_BYTES_BUDGET`（300KB）は、実際の会話で 3 時間分ほどです。予算を超えた分は次の実行（15 分後）に回します
-- 自分の使い方で収まるかは `npm run bench -- --chars-per-min 400` のように試せます。実際の CPU 時間は Cloudflare のダッシュボードで確認してください
+- 自分の使い方で収まるかは `pnpm run bench --chars-per-min 400` のように試せます。実際の CPU 時間は Cloudflare のダッシュボードで確認してください
 - 1 件だけで CPU の上限を超える長い会話は、Worker が強制終了されます。同じセッションで `MAX_ATTEMPTS` 回（既定 3 回）落ちたら、そのセッションは**要約だけ**を送ります（`transcript_omitted_reason: "too_large_for_plan"`）。これがよく起きるなら、有料プランを検討してください
 
 ## トラブルシューティング
@@ -356,13 +356,13 @@ CPU 時間の目安（`npm run bench` の結果の一例。合成データで、
 
 ```sh
 node scripts/login.mjs --out auth.worker.json
-npx cf kv keys put oauth --namespace-id <KV の ID> --file auth.worker.json
+pnpm exec cf kv keys put oauth --namespace-id <KV の ID> --file auth.worker.json
 rm auth.worker.json
 ```
 
 ### 要約ができているのに送られない
 
-1. `npm run inspect` で、いまの Mori の応答の形を確認します（本文は伏せて表示されます）
+1. `pnpm run inspect` で、いまの Mori の応答の形を確認します（本文は伏せて表示されます）
 2. レポートの `sessions[].fetch_session.summary` が `null` なら、要約の場所が変わっています。`shape` を見て、`cloudflare.config.ts` の `OVERRIDES` に `SUMMARY_PATH`（例: `object.session.overview_text`）を設定します
 3. 送信済みかどうかは `/status` の `sentCount` で確認できます。初回の実行より前に始まったセッションは送りません（`START_FROM`）
 
@@ -375,19 +375,19 @@ rm auth.worker.json
 - `Automation <id> is disabled`: ルーティンが一時停止しています。Grok Bot でルーティンを再開してください
 - key が古い: ルーティンの Webhook 欄の key を確認し、`secrets.json` を直して再デプロイしてください
 
-送れなかった分は、次の実行で再送されます。Webhook が失敗し続けると、エラー通知も届かないことがあります。ログは Cloudflare のダッシュボード（Workers → mori-webhook-relay → Logs）で確認できます（`npx wrangler tail mori-webhook-relay` でも見られます）。
+送れなかった分は、次の実行で再送されます。Webhook が失敗し続けると、エラー通知も届かないことがあります。ログは Cloudflare のダッシュボード（Workers → mori-webhook-relay → Logs）で確認できます（`pnpm exec wrangler tail mori-webhook-relay` でも見られます）。
 
 ## 開発
 
 ```sh
-npm test                    # 単体テスト（node:test）
-npm run test:integration    # Workers ランタイムでの結合テスト（モックの Mori と Webhook を使う。アカウント不要）
-npm run build:cf            # バンドルの確認（cf build）
-npm run check:wrangler      # バンドルの確認（wrangler。Deploy ボタンと同じ設定）
-npm run bench               # CPU 時間の目安
+pnpm test                   # 単体テスト（node:test）
+pnpm run test:integration   # Workers ランタイムでの結合テスト（モックの Mori と Webhook を使う。アカウント不要）
+pnpm run build:cf           # バンドルの確認（cf build）
+pnpm run check:wrangler     # バンドルの確認（wrangler。Deploy ボタンと同じ設定）
+pnpm run bench              # CPU 時間の目安
 ```
 
-- Cloudflare の設定は 2 つあります。`cloudflare.config.ts`（cf CLI 用）と `wrangler.jsonc`（Deploy ボタンと `npm run deploy` 用）です。名前・cron・KV などがずれていないかは `test/config-sync.test.js` で確かめています
+- Cloudflare の設定は 2 つあります。`cloudflare.config.ts`（cf CLI 用）と `wrangler.jsonc`（Deploy ボタンと `pnpm run deploy` 用）です。名前・cron・KV などがずれていないかは `test/config-sync.test.js` で確かめています
 - テストのフィクスチャは架空の内容で作っています。本物の会話データはリポジトリに入れないでください
 - 実行時の依存パッケージはありません（`fetch` だけで MCP と OAuth を実装しています）。開発用の依存は `cf` と `wrangler` だけです
 

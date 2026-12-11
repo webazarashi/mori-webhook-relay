@@ -12,15 +12,19 @@ import { MCP_URL, WEBHOOK_URL, createMockWorld } from "../helpers/mock-mori.js";
 
 const KV_ID = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID";
 const LOCAL_STATE = ".wrangler/state";
+// プロジェクトの cf を直接起動する（npx は devEngines で止まる）
+const CF = join("node_modules", ".bin", "cf");
+const seeders = [];
 
-/** `cf kv keys put --local` は書き込み後も終了しないことがあるので、結果（JSON）が出たら止める */
+/** `cf kv keys put --local` は書き込み後も終了しないことがあるので、結果（JSON）が出たら先へ進む。
+ * すぐ止めると書き込みが終わらず次の put が失敗するので、止めるのはテストの最後 */
 function seedKv(args) {
   return new Promise((resolve, reject) => {
-    const p = spawn("npx", ["cf", "kv", "keys", "put", ...args], { stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(CF, ["kv", "keys", "put", ...args], { stdio: ["ignore", "pipe", "pipe"] });
+    seeders.push(p);
     let out = "";
     const done = (err) => {
       clearTimeout(t);
-      p.kill("SIGKILL");
       err ? reject(err) : resolve();
     };
     const t = setTimeout(() => done(new Error(`cf kv keys put がタイムアウトしました: ${out}`)), 60_000);
@@ -93,7 +97,7 @@ try {
     CLOUDFLARE_SEND_METRICS: "false",
     WRANGLER_SEND_METRICS: "false",
   };
-  dev = spawn("npx", ["cf", "dev", "--mode", "test", "--port", String(devPort)], {
+  dev = spawn(CF, ["dev", "--mode", "test", "--port", String(devPort)], {
     env,
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -102,6 +106,7 @@ try {
   const killer = setTimeout(() => {
     console.error(`❌ 結合テスト: タイムアウトしました\n${devLog.slice(-4000)}\nmock calls: ${JSON.stringify(world.calls)}`);
     dev?.kill("SIGKILL");
+    for (const p of seeders) p.kill("SIGKILL");
     process.exit(1);
   }, 120_000);
   killer.unref();
@@ -147,6 +152,7 @@ try {
   dev?.kill("SIGINT");
   await sleep(500);
   dev?.kill("SIGKILL");
+  for (const p of seeders) p.kill("SIGKILL");
   server.close();
   rmSync(dir, { recursive: true, force: true });
   process.exit(failed ? 1 : 0);

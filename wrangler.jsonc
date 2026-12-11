@@ -1,4 +1,4 @@
-// Deploy to Cloudflare ボタン（と `npm run deploy`）用の設定。
+// Deploy to Cloudflare ボタン（と `pnpm run deploy`）用の設定。
 // 手動でのセットアップ（cf CLI）は cloudflare.config.ts を使う。両方の内容は test/config-sync.test.js でそろえている。
 // - KV は id を書かない: デプロイ時に新しく作られて、自動で結び付けられる
 // - secret（GROK_WEBHOOK_URL / GROK_WEBHOOK_KEY / ADMIN_TOKEN）は .dev.vars.example に並べてあり、ボタンの画面で入力する

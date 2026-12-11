@@ -1,7 +1,7 @@
 // mori-webhook-relay の Cloudflare 設定（cf CLI 用）
 //
-// 1. KV の ID: `npx cf kv namespaces create` で作った ID を下の MORI_KV_NAMESPACE_ID に書くか、
-//    環境変数 MORI_KV_NAMESPACE_ID に入れてから `npx cf deploy` する
+// 1. KV の ID: `pnpm exec cf kv namespaces create` で作った ID を下の MORI_KV_NAMESPACE_ID に書くか、
+//    環境変数 MORI_KV_NAMESPACE_ID に入れてから `pnpm exec cf deploy` する
 // 2. 有料プラン（Workers Paid）なら PLAN を "paid" にする（または MORI_RELAY_PLAN=paid）
 // 3. 個別に変えたい値は OVERRIDES に書く（一覧は README の「設定一覧」）
 import { bindings, defineConfig, triggers } from "cf/config";

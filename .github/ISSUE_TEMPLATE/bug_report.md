@@ -5,7 +5,7 @@ labels: bug
 ---
 
 > ⚠️ **本物の会話データ・要約・トークン・Webhook の URL や key・KV の ID は絶対に貼らないでください。**
-> `npm run inspect` の出力を貼る場合は、`inspect-output/report.json`（本文を伏せたもの）だけにしてください。
+> `pnpm run inspect` の出力を貼る場合は、`inspect-output/report.json`（本文を伏せたもの）だけにしてください。
 > `inspect-output/raw-*.json` と `out/` には本物の会話が含まれます。それでも念のため、貼る前に内容を見直してください。
 
 ## 何が起きたか
